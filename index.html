@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Roche Limit</title>
+<meta name="claude:search" content="Roche Limit is a two-minute cinematic science-fiction short film: a fleet battle in orbit that ends with a planet being torn apart. Every frame is rendered live on the viewer's graphics card with hand-written WebGL 2 shaders, and the whole soundtrack is synthesised in the browser. Press play, scrub, change resolution or go fullscreen.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:dark;--ink:#e9edf0;--dim:#98a3ab;--hot:#ff9a4d;--line:#ffffff26}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#000;color:var(--ink);font:16px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;display:grid;place-items:center;background:#000}
+#view{display:block;width:min(100vw,calc(100vh*2.4));aspect-ratio:12/5;background:#000}
+#veil{position:fixed;inset:0;display:grid;align-content:end;justify-items:start;padding:clamp(20px,5vw,72px);gap:18px;background:linear-gradient(#0000 35%,#000b);transition:opacity .9s}
+#veil.gone{opacity:0;pointer-events:none}
+#veil h1{margin:0;width:min(760px,86vw);line-height:0}
+#veil svg{width:100%;height:auto;overflow:visible}
+#veil p{margin:0;max-width:56ch;color:#c5cdd3}
+#veil small{font-size:14px;color:var(--dim)}
+.go{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;min-height:52px}
+button,select{font:inherit;color:inherit;background:none;border:0;border-radius:2px;min-height:44px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#play{background:var(--ink);color:#0a0c0e;font-weight:600;padding:0 26px;min-height:52px}
+#play:hover{background:#fff}
+#play[hidden],#load[hidden]{display:none}
+#load{width:min(420px,80vw)}
+#load i{display:block;height:2px;background:var(--line);margin-bottom:10px}
+#load b{display:block;height:100%;width:0;background:var(--hot);transition:width .2s}
+#load span{color:var(--dim);font-size:15px}
+#bar{position:fixed;inset:auto 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:26px clamp(12px,2.5vw,32px) 12px;background:linear-gradient(#0000,#000d);transition:opacity .35s}
+#bar.off{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s,visibility 0s .35s}
+#bar button{min-width:44px;display:grid;place-items:center}
+#bar svg{width:22px;height:22px;fill:currentColor}
+#seek{flex:1 1 220px;position:relative;height:44px}
+#seek input{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;background:none;cursor:pointer}
+#seek input::-webkit-slider-runnable-track{height:3px;background:linear-gradient(90deg,var(--ink) var(--p,0%),#ffffff3d var(--p,0%))}
+#seek input::-moz-range-track{height:3px;background:linear-gradient(90deg,var(--ink) var(--p,0%),#ffffff3d var(--p,0%))}
+#seek input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;margin-top:-5.5px;border-radius:50%;background:var(--ink)}
+#seek input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--ink)}
+#time{font-variant-numeric:tabular-nums;font-size:14px;color:#c5cdd3}
+#vol{width:84px;accent-color:var(--ink)}
+#res{font-size:14px;padding:0 4px}
+#res option{background:#14181b}
+#err{position:fixed;inset:0;display:none;place-content:center;justify-items:center;gap:20px;padding:24px;background:#000;text-align:center}
+#err p{margin:0;max-width:52ch}
+.solid{background:var(--ink);color:#0a0c0e;font-weight:600;padding:0 26px;min-height:52px}
+@media(max-width:640px){#vol{display:none}#bar{gap:0 6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="view" width="1280" height="536"></canvas></div>
+<div id="veil">
+  <h1 id="logo"></h1>
+  <p>A two-minute film. Every frame is computed live on your graphics card, and every sound is synthesised in this tab.</p>
+  <div class="go"><button id="play" hidden>Play the film</button><div id="load" role="status"><i><b id="pct"></b></i><span id="msg">Starting</span></div></div>
+  <small id="note">Best with headphones. Contains bright flashes. Needs about 3 GB of free memory.</small>
+</div>
+<div id="bar" class="off">
+  <button id="pp" aria-label="Play or pause"></button>
+  <div id="seek"><input id="pos" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in the film"></div>
+  <span id="time">0:00</span>
+  <button id="mute" aria-label="Mute"></button><input id="vol" type="range" min="0" max="1" step=".01" value="1" aria-label="Volume">
+  <select id="res" aria-label="Render resolution"><option value="auto">Auto</option><option value="1920">1920 × 800</option><option value="1440">1440 × 602</option><option value="1280">1280 × 536</option><option value="960">960 × 402</option></select>
+  <button id="full" aria-label="Fullscreen"></button>
+</div>
+<div id="err" role="alert"></div>
+<!--SCRIPTS-->
+<script src="src/core.js"></script>
+<script src="src/renderer.js"></script>
+<script src="src/sky.js"></script>
+<script src="src/planet.js"></script>
+<script src="src/destruct.js"></script>
+<script src="src/ships.js"></script>
+<script src="src/fx.js"></script>
+<script src="src/post.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/title.js"></script>
+<script src="src/director.js"></script>
+<script src="src/shots.js"></script>
+<script src="src/soundtrack.js"></script>
+<script src="src/player.js"></script>
+<!--/SCRIPTS-->
+</body>
+</html>
